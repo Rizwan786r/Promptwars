@@ -1,0 +1,10 @@
+{
+  "name": "ResQ Swarm AI",
+  "short_name": "ResQ Swarm",
+  "description": "Autonomous emergency response and supply-chain coordination platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#172033",
+  "icons": []
+}

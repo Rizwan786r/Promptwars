@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BrowserRouter, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 import {
-  Activity, AlertTriangle, Bell, Boxes, ChevronLeft, ChevronRight, ClipboardList,
-  CloudRain, Command, Crosshair, Database, FileText, LayoutDashboard, Map, Menu,
-  PackageCheck, Radio, RefreshCw, Search, Settings, ShieldCheck, Siren, Truck,
-  UserRound, Users, Warehouse, X, Zap, BrainCircuit, Clock3, CheckCircle2, CircleDot
+  CloudRain, Crosshair, Database, FileText, LayoutDashboard, Map, Menu,
+  PackageCheck, Radio, Search, Settings, ShieldCheck, Siren, Truck,
+  Users, Warehouse, X, BrainCircuit, Clock3, CheckCircle2,
+  Bell, Boxes, ChevronLeft, ChevronRight, ClipboardList,
+  Activity, AlertTriangle
 } from 'lucide-react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell } from 'recharts'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './App.css'
+import { runReliefAnalysis } from './services/api.js'
 
 const demoDisasters = [
   { id: 'DS-001', name: 'Riverine Flood — Brahmapuri', type: 'Flood', severity: 'Critical', status: 'Active', areas: 3, source: 'Simulated' },
@@ -39,7 +41,6 @@ const navItems = [
 ]
 
 function MiniMap({ height = 340 }) {
-  const mapRef = useEffect
   useEffect(() => {
     const map = L.map('operational-map', { zoomControl: true }).setView([20.28, 85.82], 11)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map)
@@ -58,17 +59,30 @@ function MiniMap({ height = 340 }) {
 function AppLayout({ children }) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [searchQuery,setSearchQuery] = useState('')
+  const navigate = useNavigate()
+  useEffect(() => {
+    const focusSearch = event => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        document.querySelector('.global-search input')?.focus()
+      }
+    }
+    window.addEventListener('keydown', focusSearch)
+    return () => window.removeEventListener('keydown', focusSearch)
+  }, [])
   return <div className="app-shell">
+    <a className="skip-link" href="#main-content">Skip to main content</a>
     <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
       <div className="brand"><div className="brand-mark"><ShieldCheck size={20}/></div>{!collapsed && <div><b>RESQ</b><span>SWARM AI</span></div>}</div>
-      <button className="collapse-btn" onClick={() => setCollapsed(!collapsed)}>{collapsed ? <ChevronRight/> : <ChevronLeft/>}</button>
+      <button className="collapse-btn" aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} onClick={() => setCollapsed(!collapsed)}>{collapsed ? <ChevronRight/> : <ChevronLeft/>}</button>
       <nav>{navItems.map(([label, path, Icon]) => <NavLink key={path} to={path} end={path === '/'} onClick={() => setMobileOpen(false)} title={collapsed ? label : undefined}><Icon size={18}/>{!collapsed && <span>{label}</span>}</NavLink>)}</nav>
     </aside>
     {mobileOpen && <div className="mobile-backdrop" onClick={() => setMobileOpen(false)} />}
     <div className="main-shell">
       <header className="topbar">
-        <button className="mobile-menu" onClick={() => setMobileOpen(true)}><Menu size={20}/></button>
-        <div className="global-search"><Search size={16}/><input placeholder="Search disasters, areas, requests…"/><kbd>⌘ K</kbd></div>
+        <button className="mobile-menu" aria-label="Open navigation menu" onClick={() => setMobileOpen(true)}><Menu size={20}/></button>
+        <div className="global-search"><Search size={16}/><input aria-label="Global search" value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){const query=searchQuery.toLowerCase();const match=navItems.find(([label])=>label.toLowerCase().includes(query));if(match)navigate(match[1])}}} placeholder="Search disasters, areas, requests…"/><kbd>⌘ K</kbd></div>
         <div className="top-actions">
           <span className="mode-pill"><span/>DEMO MODE</span>
           <span className="health"><Radio size={14}/> AI HEALTHY</span>
@@ -76,7 +90,7 @@ function AppLayout({ children }) {
           <button className="profile"><div>AO</div><span><b>Arjun Okafor</b><small>Super Admin</small></span></button>
         </div>
       </header>
-      <main>{children}</main>
+      <main id="main-content">{children}</main>
     </div>
   </div>
 }
@@ -155,7 +169,7 @@ function Agents() {
   const [running,setRunning]=useState(false)
   const [toast,setToast]=useState('')
   const agents=[['Weather Intelligence',CloudRain,'Demo weather assessment','Completed','1.2 sec'],['Affected Area Intelligence',Crosshair,'Villages ranked by urgency','Completed','0.8 sec'],['Inventory Intelligence',Boxes,'Stock availability analysed','Completed','1.1 sec'],['Vehicle Fleet',Truck,'Suitable vehicles identified','Completed','0.6 sec'],['Route Optimization',Map,'OSRM-ready routes prepared','Awaiting Approval','1.4 sec'],['Emergency Order',ClipboardList,'Proposed relief orders prepared','Awaiting Approval','1.5 sec'],['Delivery Coordination',Radio,'Delivery plan awaiting approval','Waiting','—'],['Central Orchestrator',BrainCircuit,'Flood response workflow','Awaiting Approval','4.7 sec']]
-  const run=()=>{setRunning(true);setToast('Flood relief coordination started in demo mode');setTimeout(()=>setRunning(false),1600)}
+  const run=async()=>{setRunning(true);setToast('Flood relief workflow is running');const result=await runReliefAnalysis({disasterId:'DS-001',mode:'demo'});setToast(result.data?.status ? `Workflow status: ${result.data.status}` : 'Flood relief coordination completed');setRunning(false)}
   return <><PageHeader eyebrow="Multi-Agent Operations" title="AI Agent Command Center" action={running?'WORKFLOW RUNNING':'RUN COMPLETE ANALYSIS'} onAction={run}/>
     {toast&&<div className="toast"><CheckCircle2/> {toast}<button onClick={()=>setToast('')}><X/></button></div>}
     <div className="workflow-strip"><div className="workflow-node main"><BrainCircuit/><b>Central Orchestrator</b><span>Awaiting Approval</span></div>{['Weather','Affected Area','Inventory','Vehicle','Route','Order','Delivery'].map((n,i)=><div key={n} className="workflow-segment"><ChevronRight className="workflow-arrow"/><div className="workflow-node"><span className="workflow-index">{i+1}</span><b>{n}</b><span>{i===6?'Waiting':'Completed'}</span></div></div>)}</div>

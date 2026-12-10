@@ -1,10 +1,18 @@
 import os
+import sys
+from pathlib import Path
 from urllib.parse import urlencode
 
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from workflows.relief_workflow import ReliefCoordinationWorkflow
+
+SERVICE_DIR = str(Path(__file__).resolve().parent)
+if SERVICE_DIR not in sys.path:
+    sys.path.insert(0, SERVICE_DIR)
 
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
@@ -60,11 +68,26 @@ async def run_agents(payload: dict | None = None):
                 if candidates:
                     summary = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", summary)
 
+    workflow = ReliefCoordinationWorkflow()
+    workflow_state = workflow.run({
+        'disaster_id': payload.get('disasterId', 'DS-001'),
+        'mode': 'live' if GEMINI_API_KEY and OPENWEATHER_API_KEY else 'demo',
+        'weather': weather,
+        'summary': summary,
+    })
+
     return {
         "run_id": "RUN-DEMO-001",
-        "status": "awaiting_approval",
-        "mode": "live" if GEMINI_API_KEY and OPENWEATHER_API_KEY else "demo",
+        "status": workflow_state['execution_status'],
+        "approval_status": workflow_state['approval_status'],
+        "mode": workflow_state['mode'],
         "summary": summary,
         "weather": weather,
+        "affected_areas": workflow_state.get('affected_areas', []),
+        "inventory": workflow_state.get('inventory', {}),
+        "vehicles": workflow_state.get('vehicles', []),
+        "routes": workflow_state.get('routes', []),
+        "proposed_orders": workflow_state.get('proposed_orders', []),
+        "logs": workflow_state.get('logs', []),
         "warnings": ["Live external data does not replace field verification; dispatch requires human approval."],
     }

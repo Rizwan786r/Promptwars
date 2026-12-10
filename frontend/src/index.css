@@ -858,6 +858,50 @@ body {
   background: #182233;
 }
 
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -48px;
+  z-index: 999;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #172033;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(15,23,42,.18);
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.error-boundary {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: #f3f6fa;
+  color: #172033;
+}
+
+.error-boundary h1 { margin: 0; font-size: 24px; color: #172033; }
+.error-boundary p { color: #64748b; }
+.error-boundary button { height: 40px; border-radius: 8px; background: #ef4444; color: #fff; padding: 0 14px; }
+
 @media (max-width: 1200px) {
   .kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
